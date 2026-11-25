@@ -2,26 +2,13 @@
 
 set -xeuo pipefail
 
-# Set dracut configuration for the initramfs
+# The base image (base-atomic) already ships the atomic dracut config
+# (20-atomic-nohostonly.conf, 20-atomic-nostrip.conf, 20-atomic-bootc-ostree.conf).
+# Its 20-atomic-tpm-luks.conf only adds tpm2-tss; override it to also add
+# systemd-pcrextend for TPM2 PCR measurements.
 # See: https://gitlab.com/fedora/bootc/base-images/-/blob/main/tier-0/initramfs.yaml
-# See: https://github.com/coreos/fedora-coreos-config/tree/testing-devel/overlay.d/05core/usr/lib/dracut/dracut.conf.d
 
-
-install -dm 0755 -o 0 -g 0 /usr/lib/dracut/dracut.conf.d
-
-cat > /usr/lib/dracut/dracut.conf.d/20-atomic-nohostonly.conf << 'EOF'
-# Default model is server-side generated initramfs
-hostonly=no
-EOF
-
-cat > /usr/lib/dracut/dracut.conf.d/20-atomic-nostrip.conf << 'EOF'
-# We don't ship `strip` or `eu-strip` today, and even if we did, it doesn't
-# save much space. So let's disable it to avoid the error-looking message.
-do_strip=no
-EOF
-
-cat > /usr/lib/dracut/dracut.conf.d/20-atomic-tpm-luks.conf << 'EOF'
+cat > /usr/lib/dracut/dracut.conf.d/20-atomic-tpm-luks.conf << 'EOF2'
 # Add support for systemd-cryptsetup and tpm2-tss LUKS locking
 add_dracutmodules+=" tpm2-tss systemd-pcrextend "
-EOF
-
+EOF2

@@ -1,187 +1,82 @@
 [![bluebuild build badge](https://github.com/kinggrowler/xfce-atomic/actions/workflows/build.yml/badge.svg)](https://github.com/kinggrowler/xfce-atomic/actions/workflows/build.yml)
 
-# Manifests for Fedora Atomic Desktop XFCE variant
+# XFCE Atomic
 
-This is the configuration needed to create an
-[rpm-ostree](https://coreos.github.io/rpm-ostree/) based, desktop variant of
-Fedora, also known as
-[Fedora Atomic Desktops](https://fedoraproject.org/atomic-desktops/).
+An unofficial [Fedora Atomic Desktop](https://fedoraproject.org/atomic-desktops/)
+image with Xorg and the XFCE desktop, built with [BlueBuild](https://blue-build.org/)
+on top of Fedora's `quay.io/fedora-ostree-desktops/base-atomic` image.
 
-This repo is in no way an official Fedora repo, but created solely by me, @kinggrowler! You should absolutely not use this unless you truly know what you are doing. You should really really use an official Fedora Atomic Desktop variant.
+This repo is in no way an official Fedora repo, but created solely by me,
+@kinggrowler! You should absolutely not use this unless you truly know what you
+are doing. You should really really use an official Fedora Atomic Desktop variant.
 
-The only Fedora Atomic Desktop variant created by this repo is:
+The image serves two purposes:
 
-- Fedora XFCE Atomic
+- an up-to-date XFCE desktop on Fedora Atomic
+- a base for other custom atomic images
 
-## Repository content
+## Installation
 
-Each variant is described in a YAML
-[treefile](https://coreos.github.io/rpm-ostree/treefile/) which is then used by
-rpm-ostree to compose an ostree commit with the package requested.
+> [!WARNING]
+> This is an experimental image. Pin your current deployment first
+> (`sudo ostree admin pin 0`) so you can roll back.
 
-In the Fedora infrastructure, composes are made via
-[pungi](https://pagure.io/pungi) with the configuration from:
-
-- for Rawhide and branched composes:
-  [pagure.io/pungi-fedora](https://pagure.io/pungi-fedora)
-- for stable releases:
-  [pagure.io/fedora-infra](https://pagure.io/fedora-infra/ansible/blob/main/f/roles/bodhi2/backend/templates/pungi.rpm.conf.j2)
-
-
-## Documentation
-
-The documentation for Fedora Atomic variants is currently duplicated for each
-variant at [Atomic Desktops](https://docs.fedoraproject.org/en-US/emerging/).
-
-There are plans to unify the documentation:
-[ostree/sig#10](https://gitlab.com/fedora/ostree/sig/-/issues/10)
-
-Documentation sources:
-
-- XFCE Atomic (to be determined)
-
-## Building
-
-All commonly used commands are listed as recipes in the
-[justfile](https://github.com/casey/just) (see
-[Just](https://github.com/casey/just)).
-
-Example to do a local build of Fedora Silverblue:
+From an existing Fedora Atomic installation, first rebase to the unsigned
+image so the signing policy for this image gets installed:
 
 ```
-# Clone the config
-$ git clone https://pagure.io/workstation-ostree-config && cd workstation-ostree-config
-
-# Build the classic ostree commits (currently the default in Fedora)
-$ just compose-legacy variant=silverblue
-
-# Or build the new ostree native container (not default yet, still in development)
-$ just compose-image variant=silverblue
+rpm-ostree rebase ostree-unverified-registry:ghcr.io/kinggrowler/xfce-atomic:latest
+systemctl reboot
 ```
 
-## Testing
-
-Instructions to test the resulting build for classic ostree commits:
-
-- First, serve the ostree repo using an HTTP server. You can use any static
-  file server. For example using
-  <https://github.com/TheWaWaR/simple-http-server>:
+Then rebase to the signed image:
 
 ```
-simple-http-server --index --ip 192.168.122.1 --port 8000
+rpm-ostree rebase ostree-image-signed:docker://ghcr.io/kinggrowler/xfce-atomic:latest
+systemctl reboot
 ```
 
-- Then, on an already installed Silverblue system:
+## Verification
+
+Images are signed with [Sigstore](https://www.sigstore.dev/)'s
+[cosign](https://github.com/sigstore/cosign). Verify the signature with the
+`cosign.pub` key from this repository:
 
 ```
-# Add an ostree remote
-sudo ostree remote add testremote http://192.168.122.1:8000/repo --no-gpg-verify
-
-# Pin the currently deployed (and probably working) version
-sudo ostree admin pin 0
-
-# List refs from variant remote
-sudo ostree remote refs testremote
-
-# Switch to your variant
-sudo rpm-ostree rebase testremote:fedora/rawhide/x86_64/silverblue
-
-# Reboot and test!
+cosign verify --key cosign.pub ghcr.io/kinggrowler/xfce-atomic
 ```
 
-Instructions to test the resulting build for ostree native containers:
+## Using as a base image
 
-- Push the OCI archive to a container registry
-- Rebase to it:
+In your own BlueBuild recipe:
 
-```
-$ rpm-ostree rebase ostree-unverified-image:registry:<oci image>
-```
-
-See [URL format for ostree native containers](https://coreos.github.io/rpm-ostree/container/#url-format-for-ostree-native-containers) for details.
-
-## Syncing with Fedora Comps
-
-[Fedora Comps](https://pagure.io/fedora-comps) are "XML files used by various
-Fedora tools to perform grouping of packages into functional groups."
-
-Changes to the comps files need to be regularly propagated to this repo so that
-the Fedora Atomic variants are kept updated with the other desktop variants.
-
-### Using `just`
-
-If you have the `just` command installed, you can run `just comps-sync` from a
-`git` checkout of this repo to update the packages included in the Fedora Atomic
-variants. Examine the changes and cross-reference them with PRs made to the
-`fedora-comps` repo. Create a pull request with the changes and note any PRs from
-`fedora-comps` in the commit message that are relevant to the changes you have
-generated.
-
-### Using `comps-sync.py` directly
-
-If you don't have `just` installed or want to run the `comps-sync.py` script
-directly, you need to have an up-to-date `git` checkout of
-https://pagure.io/fedora-comps and a `git` checkout of this repository.
-
-Using the `comps-sync.py` script, provide the updated input XML file to examine
-the changes as a dry-run:
-
-`$ ./comps-sync.py /path/to/fedora-comps/comps-f44.xml.in`
-
-Examine the changes and cross-reference them with PRs made to the `fedora-comps`
-repo. When you are satisfied that the changes are accurate and appear safe,
-re-run the script with the `--save` option:
-
-`$ ./comps-sync.py --save /path/to/fedora-comps/comps-f44.xml.in`
-
-Create a pull request with the changes and note any PRs from `fedora-comps`
-in the commit message that are relevant to the changes you have generated.
-
-## Branching instructions for new Fedora releases
-
-Follow those steps during the Fedora branch process in Fedora:
-
-### Fedora Ansible
-
-Make a PR similar to
-[ansible#1318](https://pagure.io/fedora-infra/ansible/pull-request/1318) in
-[fedora-infra/ansible](https://pagure.io/fedora-infra/ansible).
-
-### On Rawhide / main branch
-
-```
-sed -i "s/44/45/g" *.repo comps-sync.py
-sed -i "s/releasever: 44/releasever: 45/" common.yaml
-sed -i --follow-symlinks "s/# - fedora-44/# - fedora-45/" *.yaml
-mv fedora-44.repo fedora-45.repo
-mv fedora-44-updates.repo fedora-45-updates.repo
-sed -i "s/45/46/g" README.md
-sed -i "s/44/45/g" README.md
+```yaml
+base-image: ghcr.io/kinggrowler/xfce-atomic
+image-version: latest
 ```
 
-### On the new branch (f44)
+## Repository layout
+
+- `recipes/xfce-atomic.yaml`: the BlueBuild recipe (base image, packages, modules)
+- `files/scripts/`: build-time scripts run by the recipe's `script` module, in the
+  order listed in the recipe
+- `.github/workflows/build.yml`: scheduled build every 4 days, plus cleanup of old
+  images in the registry
+
+## Building locally
+
+Install the [BlueBuild CLI](https://blue-build.org/how-to/local/) and run:
 
 ```
-rm fedora-rawhide.repo
-sed -i --follow-symlinks "/- fedora-rawhide/d" *.yaml
-sed -i --follow-symlinks "s/# - fedora-44/- fedora-44/" *.yaml
-sed -i --follow-symlinks "s/ref: fedora\/rawhide/ref: fedora\/44/" *.yaml
+bluebuild build recipes/xfce-atomic.yaml
 ```
 
-## Historical references
+Or just generate the `Containerfile` to inspect it:
 
-Building and testing instructions:
+```
+bluebuild generate -o Containerfile recipes/xfce-atomic.yaml
+```
 
-- https://dustymabe.com/2017/10/05/setting-up-an-atomic-host-build-server/
-- https://dustymabe.com/2017/08/08/how-do-we-create-ostree-repos-and-artifacts-in-fedora/
-- https://www.projectatomic.io/blog/2017/12/compose-custom-ostree/
-- https://www.projectatomic.io/docs/compose-your-own-tree/
+## Updating to a new Fedora release
 
-For some background, see:
-
-- <https://fedoraproject.org/wiki/Workstation/AtomicWorkstation>
-- <https://fedoraproject.org/wiki/Changes/WorkstationOstree>
-- <https://fedoraproject.org/wiki/Changes/Silverblue>
-- <https://fedoraproject.org/wiki/Changes/Fedora_Kinoite>
-
-Note also this repo obsoletes https://pagure.io/atomic-ws
+Bump `image-version` in `recipes/xfce-atomic.yaml`.

@@ -10,96 +10,113 @@ image-version: 45
 
 
 modules:
-  - type: files
-    files:
-      - source: system
-        destination: /
-
   - type: rpm-ostree
     install:
-      # Most of these packages originally came from common.yaml file
-      # Ensure that we have a kernel. Kernel packages are not in any comps group
-      - kernel
-      - kernel-modules
-      - kernel-modules-extra
-      # Generic release sub package for desktop variants
-      - fedora-release-ostree-desktop
-      # Portals for Flatpak
-      - xdg-desktop-portal-gtk
-      # Do not include "full" Git as it brings in Perl
-      - git-core
-      # Explicitely add Git docs
-      - git-core-doc
-      # Required until we've completed the move to systemd-sysusers
-      # See: https://github.com/fedora-silverblue/issue-tracker/issues/362
-      - nss-altfiles
-      # Container management
-      - buildah
-      - podman
-      - skopeo
+      # Packages not already in base-atomic (everything else from the old
+      # common.yaml list is provided by the base image; verified 2026-12-02)
       # Keep slirp4netns for rootless containers until it's fully deprecated in podman
       # See: https://github.com/fedora-silverblue/issue-tracker/issues/547
       - slirp4netns
-      # Keep fuse-overlayfs for compatibilty and rootless containers use cases
-      # See: https://github.com/coreos/fedora-coreos-tracker/issues/1749
-      - fuse-overlayfs
-      # See: https://github.com/fedora-silverblue/issue-tracker/issues/503
-      - systemd-container
-      # Provides terminal tools like clear, reset, tput, and tset
-      - ncurses
-      # Flatpak support
-      - flatpak
-      - xdg-desktop-portal
       # Contains default ostree remote config to be used on client's
       # system for fetching ostree update
       - fedora-repos-ostree
-      # the archive repo for more reliable package layering
-      # https://github.com/coreos/fedora-coreos-tracker/issues/400
-      - fedora-repos-archive
-      # Always include at least full English language support by default
-      # https://gitlab.com/fedora/ostree/sig/-/issues/14
-      - langpacks-en
       # Kept for backward compatibility for AppImages
       # See: https://gitlab.com/fedora/ostree/sig/-/issues/50
       - fuse
       - fuse-libs
-      # Selected packages from the anaconda-tools group. See: https://gitlab.com/fedora/ostree/sig/-/issues/5
-      - dosfstools
-      - lvm2
-      - nvme-cli
-      - xfsprogs
-      # HFS filesystem tools for Apple hardware
-      # See https://github.com/projectatomic/rpm-ostree/issues/1380
-      - hfsplus-tools
-      # More printer drivers. See: https://gitlab.com/fedora/ostree/sig/-/issues/63
-      - c2esp
-      - dymo-cups-drivers
-      - printer-driver-brlaser
-      - ptouch-driver
-      - splix
       # Additional packages from elsewhere
       - PackageKit-glib
-      - bootc
-      - dnf5
-      - dnf5-plugins
-      - efibootmgr
       - fedora-release-xfce
-      - grub2-efi-ia32
-      - grub2-efi-x64
-      - grub2-pc
+      # Metapackage: user-mode emulators for all architectures
       - qemu-user-static
-      - qemu-user-static-aarch64
-      - shim-x64
+      # XFCE desktop, Xorg and apps (formerly 02-base-packages.json)
+      - NetworkManager-openconnect-gnome
+      - NetworkManager-openvpn-gnome
+      - NetworkManager-ssh-gnome
+      - Thunar
+      - atril
+      - blueman
+      - desktop-backgrounds-compat
+      - galculator
+      - gnome-keyring-pam
+      - gparted
+      - greybird-dark-theme
+      - greybird-light-theme
+      - greybird-xfce4-notifyd-theme
+      - greybird-xfwm4-theme
+      - gtk-xfce-engine
+      - gvfs
+      - gvfs-mtp
+      - initial-setup-gui
+      - lightdm-gtk
+      - mint-x-icons
+      - mint-y-icons
+      - mint-y-theme
+      - mousepad
+      - network-manager-applet
+      - nm-connection-editor
+      - ristretto
+      - thunar-archive-plugin
+      - thunar-media-tags-plugin
+      - thunar-volman
+      - xarchiver
+      - xdg-user-dirs-gtk
+      - xfce4-about
+      - xfce4-appfinder
+      - xfce4-battery-plugin
+      - xfce4-clipman-plugin
+      - xfce4-cpugraph-plugin
+      - xfce4-datetime-plugin
+      - xfce4-dict-plugin
+      - xfce4-diskperf-plugin
+      - xfce4-eyes-plugin
+      - xfce4-fsguard-plugin
+      - xfce4-genmon-plugin
+      - xfce4-mailwatch-plugin
+      - xfce4-mount-plugin
+      - xfce4-netload-plugin
+      - xfce4-panel
+      - xfce4-panel-profiles
+      - xfce4-places-plugin
+      - xfce4-power-manager
+      - xfce4-pulseaudio-plugin
+      - xfce4-screensaver
+      - xfce4-screenshooter-plugin
+      - xfce4-sensors-plugin
+      - xfce4-session
+      - xfce4-settings
+      - xfce4-systemload-plugin
+      - xfce4-taskmanager
+      - xfce4-terminal
+      - xfce4-time-out-plugin
+      - xfce4-verve-plugin
+      - xfce4-weather-plugin
+      - xfce4-whiskermenu-plugin
+      - xfce4-xkb-plugin
+      - xfconf
+      - xfdashboard
+      - xfdashboard-themes
+      - xfdesktop
+      - xfwm4
+      - xfwm4-themes
+      - xorg-x11-drv-amdgpu
+      - xorg-x11-drv-ati
+      - xorg-x11-drv-evdev
+      - xorg-x11-drv-intel
+      - xorg-x11-drv-libinput
+      - xorg-x11-drv-nouveau
+      - xorg-x11-drv-openchrome
+      - xorg-x11-drv-qxl
+      - xorg-x11-drv-vmware
+      - xorg-x11-drv-wacom
+      - xorg-x11-server-Xorg
+      - xorg-x11-xauth
+      - xorg-x11-xinit
 
   - type: script
     scripts:
-      - 01-base-main.sh
-      - 02-base-packages.sh
-      - 10-core.sh
-      - 11-bootupd.sh
       - 12-initramfs.sh
-      - 13-sysroot-ro.sh
-      - 14-composefs.sh
+      - 90-presets.sh
       - 95-sanity-check.sh
 
   - type: initramfs

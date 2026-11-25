@@ -1,16 +1,14 @@
-/*.ociarchive
-/.buildid
-/cache/
-/debugdata/
-/fedora-comps/
-/fedora-lorax-templates/
-/iso/
-/logs/
-/repo/
-/tmp/
-cosign.key
-cosign.private
+# BlueBuild local build output
 /Containerfile
-*swp
+/.bluebuild*
 *.iso
 *.iso-CHECKSUM
+*.log
+*.tar
+
+# Signing keys: never commit the private key
+cosign.key
+cosign.private
+
+# Editor swap files
+*swp
