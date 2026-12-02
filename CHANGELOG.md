@@ -16,15 +16,13 @@ correct, and the initramfs contains `systemd-pcrextend`.
 
 ### Fixed
 
-- **Three services were disabled in every image built from this repo.** The
-  base image's `/usr/lib/systemd/system-preset/81-atomic-desktop.preset`
-  enables four services. `11-bootupd.sh` overwrote that file with a single line
-  enabling only `bootloader-update.service`. That left these three disabled:
-  - `fedora-third-party-refresh.service`
-  - `fedora-atomic-desktop-appstream-cache-refresh.service`
-  - `fedora-atomic-desktop-mandb-update.service`
+- **The base image's 81-atomic-desktop.preset was being overwritten.** 11-bootupd.sh replaced it with
+  a single line enabling only bootloader-update.service. Images still had all four services enabled,
+  because preset-all ran before the overwrite. But the shipped preset file no longer listed
+  fedora-third-party-refresh, fedora-atomic-desktop-appstream-cache-refresh or
+  fedora-atomic-desktop-mandb-update, so any later preset-all, for example in a derived image,
+  would have disabled them. Removing the script restores the base image's file.
 
-  Removing the script restores the base image's preset file.
 - **Presets were applied in the wrong order.** `10-core.sh` reset
   `/etc/systemd/system` and ran `systemctl preset-all` before later scripts
   added preset files, so those presets were never applied. The preset step now
